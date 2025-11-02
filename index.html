@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>generatore automatico di episodi di seietrenta</title>
+  <style>
+    :root{
+      --bg:#f7f7f8;
+      --fg:#111;
+      --card:#fff;
+      --border:#e6e6e6;
+      --accent-start:#2CA4B1;
+      --accent-end:#F58C3C;
+      --secondary:#666;
+      --hover:#f9f9f9;
+    }
+    html.theme-dark{
+      --bg:#0c0c0d;
+      --fg:#eaeaea;
+      --card:#161617;
+      --border:#2a2a2b;
+      --secondary:#999;
+      --hover:#1f1f20;
+    }
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+      line-height:1.6;color:var(--fg);background:var(--bg);min-height:100vh;
+      display:flex;flex-direction:column;align-items:center;justify-content:center;
+      padding:24px;transition:background .3s ease,color .3s ease;
+    }
+    .theme-toggle{
+      position:fixed;top:24px;right:24px;background:var(--card);
+      border:1px solid var(--border);border-radius:8px;width:40px;height:40px;cursor:pointer;
+      display:flex;align-items:center;justify-content:center;transition:all .2s ease;z-index:100;
+    }
+    .theme-toggle:hover{transform:scale(1.05);border-color:var(--accent-end)}
+    .theme-toggle:focus{outline:2px solid var(--accent-end);outline-offset:2px}
+    .theme-toggle::before{content:'☀️';font-size:18px}
+    html.theme-dark .theme-toggle::before{content:'🌙'}
+    .container{max-width:640px;width:100%}
+    h1{font-size:2rem;font-weight:600;margin-bottom:8px;color:var(--fg);text-align:center;letter-spacing:-.02em}
+    .description{display:none}
+    .main-action{margin-bottom:32px}
+    #generateBtn{
+      background:linear-gradient(90deg,#F58C3C,#2CA4B1);
+      color:#fff;border:none;padding:0 32px;height:52px;font-size:1rem;font-weight:600;
+      font-family:inherit;cursor:pointer;border-radius:12px;transition:transform .15s ease,box-shadow .2s ease;
+      width:100%;display:block;
+    }
+    #generateBtn:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,0,0,.18)}
+    #generateBtn:focus{outline:2px solid var(--accent-end);outline-offset:2px}
+    #generateBtn:active{transform:translateY(0)}
+    .result-container{min-height:100px}
+    .result{
+      background:var(--card);border:1px solid var(--border);
+      border-left:6px solid var(--accent-end);
+      padding:24px;border-radius:12px;margin-bottom:12px;font-size:20px;line-height:1.45;transition:all .3s ease;
+    }
+    .result:empty{display:none}
+    .result:not(:empty){animation:fadeIn .3s ease}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+    .copy-actions{display:flex;justify-content:flex-end}
+      background:transparent;color:var(--secondary);border:1px solid var(--border);
+      padding:8px 20px;height:auto;font-size:.875rem;font-weight:500;font-family:inherit;cursor:pointer;border-radius:8px;transition:all .2s ease;
+    }
+    .history{margin-top:48px;padding-top:32px;border-top:1px solid var(--border)}
+    .history h2{font-size:.875rem;font-weight:600;margin-bottom:16px;color:var(--secondary);text-transform:uppercase;letter-spacing:.05em}
+    .history ol{list-style-position:inside;color:var(--secondary)}
+    .history li{padding:12px 0;font-size:.875rem;line-height:1.5;border-bottom:1px solid var(--border)}
+    .history li:last-child{border-bottom:none}
+    @media (min-width:768px){
+      body{padding:32px}
+      h1{font-size:2.5rem}
+      #generateBtn{font-size:1.125rem;height:56px}
+      .result{padding:28px;font-size:22px}
+      .history{margin-top:64px;padding-top:40px}
+      .history li{font-size:.9375rem;padding:14px 0}
+    }
+  
+/* --- Spotify-like result box overrides --- */
+:root {
+  --spotify-bg: #121212;
+  --spotify-text: #e5e5e5;
+  --spotify-green: #1DB954;
+}
+.result {
+  background: var(--spotify-bg) !important;
+  color: var(--spotify-text) !important;
+  border: 1px solid rgba(29,185,84,0.15) !important;
+  border-left: 6px solid var(--spotify-green) !important;
+}
+.result .date { color: var(--spotify-green); font-weight: 700; }
+.result .sep  { color: var(--spotify-text); opacity: .6; padding: 0 .15em; }
+.result:hover { box-shadow: 0 8px 20px rgba(29,185,84,0.13); }
+
+
+/* --- Parody/Disclaimer footer --- */
+.disclaimer {
+  margin-top: 40px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--secondary);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.disclaimer strong { color: var(--fg); }
+.disclaimer a { color: var(--fg); text-decoration: underline; }
+
+</style>
+</head>
+<body>
+  <button class="theme-toggle" id="themeToggle" aria-label="Cambia tema" aria-pressed="false"></button>
+  <div class="container">
+    <h1>generatore automatico di episodi di seietrenta</h1>
+    <p class="description" aria-hidden="true"></p>
+    <div class="main-action">
+      <button id="generateBtn" data-testid="generate" aria-label="genera episodio">genera episodio</button>
+    </div>
+    <div class="result-container">
+      <div id="result" class="result" data-testid="result" aria-live="polite" aria-atomic="true"></div>
+      </div>
+    <div class="history">
+      <h2>Ultimi 5 titoli</h2>
+      <ol id="historyList"></ol>
+    </div>
+  
+
+<div class="disclaimer" role="contentinfo" aria-label="disclaimer legale">
+  <p><strong>Disclaimer</strong> • Questo sito è un progetto indipendente con finalità satiriche/parodiche e non è affiliato, sponsorizzato o approvato da <em>Sei e Trenta</em>, Chora Media o da altri soggetti menzionati. I titoli visualizzati sono generati automaticamente e in maniera totalmente casuale; non costituiscono comunicazione giornalistica, non rappresentano fatti reali, non hanno finalità informative o diffusive e non devono essere interpretati come notizie, dichiarazioni o posizioni riferibili a persone, enti o testate esistenti. Ogni riferimento a fatti o soggetti reali è da considerarsi puramente fortuito.</p>
+</div>
+
+</div>
+
+  <script>
+    const dataset = {
+      "internazionale": ["la tensione ai confini orientali dell'Europa", 'le trattative al Consiglio di Sicurezza', 'il vertice sul clima in fase di stallo', 'le sanzioni economiche in discussione', 'la crisi energetica nel continente', 'i negoziati commerciali transatlantici', 'le proteste nelle capitali europee', 'il dossier migratorio al vaglio dei ministri', 'la disputa sui dazi', 'le tensioni diplomatiche nel Mediterraneo', 'il summit dei leader del G7', 'la questione dei confini marittimi', 'le manovre militari congiunte', 'il dibattito sulla difesa comune', 'la crisi umanitaria alle frontiere', 'il vertice dei ministri degli esteri', 'la corsa agli armamenti', 'le pressioni sul commercio dei semiconduttori', "il nuovo piano per l'energia nucleare", 'la tensione nello spazio aereo', 'il blocco delle esportazioni di grano', 'le trattative sul debito sovrano', 'la crisi diplomatica nel Golfo', 'il summit sulla sicurezza informatica', 'le sanzioni contro i paradisi fiscali', 'la disputa sulle acque territoriali', 'il vertice dei paesi non allineati', 'la questione delle basi militari', 'il negoziato sul nucleare', 'le tensioni commerciali nel Pacifico', 'il piano di aiuti internazionali', 'la crisi nei rapporti bilaterali', "il vertice sull'intelligenza artificiale", 'le pressioni sui diritti umani', 'la disputa sulle risorse naturali', 'il boicottaggio diplomatico', 'le trattative sul cessate il fuoco', 'la crisi nei rapporti transatlantici', 'il vertice sulla sicurezza alimentare', 'le tensioni sulle rotte commerciali', 'il dibattito sulle missioni di pace', 'la questione dei rifugiati climatici', 'il nuovo accordo di libero scambio', 'le pressioni sulle emissioni industriali', 'la crisi nel sistema multilaterale', 'il vertice sulla cybersicurezza', 'le tensioni sullo spazio extra-atmosferico', 'la disputa sui brevetti farmaceutici', 'il negoziato sulla pesca sostenibile', 'le sanzioni nel settore tecnologico', 'la mediazione sul corridoio del Mar Nero', 'il negoziato sui minerali strategici', 'la pressione sul prezzo del gas russo', 'il confronto sui dazi tecnologici', 'la revisione delle catene di fornitura globali', 'le tensioni sulla sovranità digitale', "il dibattito sul ruolo dell'ONU", 'la missione europea nel Sahel', 'la crisi del trasporto marittimo nel canale di Suez', 'il dossier sull’allargamento dell’Unione Europea', 'le esercitazioni congiunte nel Baltico', 'il piano per la sicurezza energetica asiatica', 'il vertice sul debito dei paesi in via di sviluppo', 'le consultazioni sulla stabilità finanziaria globale', 'la disputa sugli standard di cybersicurezza', 'la crisi idrica nel Medio Oriente', 'il tavolo multilaterale sulla migrazione', 'la competizione sui programmi spaziali', 'la corsa ai semiconduttori di ultima generazione', 'le tensioni sul controllo delle navi cargo', 'il confronto sulle valute digitali sovrane', 'la questione del riconoscimento diplomatico', 'la missione umanitaria lungo la rotta balcanica', 'il monitoraggio delle elezioni presidenziali', 'la mediazione nei negoziati nucleari', 'la pressione sui gasdotti transcontinentali', 'la riforma del sistema commerciale globale', 'il dibattito sulle quote di emissioni', 'il vertice sulla sicurezza marittima', 'le operazioni navali nell’Indo-Pacifico', 'la crisi della logistica internazionale', 'il piano per la cooperazione sanitaria globale', 'la disputa sulle barriere tariffarie', 'il programma di difesa aerea congiunta', 'la regolamentazione dell’intelligenza artificiale', 'le pressioni sulle basi militari strategiche', 'lo scontro sui brevetti verdi', 'la revisione degli accordi sul clima', 'la gestione dei rifugiati politici', 'la cooperazione sulle reti elettriche transfrontaliere', 'l’iniziativa per la stabilità del Mediterraneo', 'la discussione sulle zone economiche esclusive', 'la disputa sui fondi per la ricostruzione', 'la transizione vertebrata verso energie pulite', 'le trattative sul digitale europeo', 'la missione di osservatori internazionali', 'il monitoraggio degli standard democratici', 'la cooperazione per i corridoi umanitari', 'la sicurezza delle rotte artiche'],
+      "nazionale": ['il dibattito sulla riforma del lavoro', 'lo sciopero dei trasporti locali', 'la manovra di bilancio in Parlamento', 'il nodo della sanità territoriale', 'le proteste degli agricoltori', 'il piano per le infrastrutture', 'la riforma della giustizia civile', 'il confronto sui salari minimi', 'le nomine ai vertici delle partecipate', 'il decreto sicurezza in commissione', 'la questione delle concessioni balneari', 'lo scontro sui fondi europei', 'il piano casa per i giovani', 'la riorganizzazione della scuola', "il dibattito sull'autonomia regionale", 'la riforma del sistema pensionistico', 'le proteste dei lavoratori precari', 'il piano di assunzioni nella pubblica amministrazione', "la questione delle liste d'attesa sanitarie", 'il decreto sulle bollette energetiche', 'lo sciopero del comparto scuola', 'la riforma del catasto', 'il dibattito sulla legge elettorale', "le misure per il contrasto all'evasione", 'il piano di digitalizzazione', 'la crisi nel settore automotive', 'il confronto sulle pensioni minime', 'la riforma dello sport professionistico', 'le proteste contro il caro vita', 'il piano per il dissesto idrogeologico', 'la questione dei medici di base', 'il decreto sui rave party', 'lo scontro sulle nomine Rai', 'il piano per la banda larga', 'la riforma del terzo settore', 'le misure per il sostegno alle famiglie', 'il dibattito sulla cannabis terapeutica', 'la crisi del settore editoriale', 'il piano di investimenti nel Sud', 'la questione dei navigator', 'il decreto sui riders', 'lo sciopero degli statali', 'la riforma del codice della strada', 'le misure per il turismo sostenibile', 'il piano contro lo spopolamento', 'la questione del canone Rai', 'il decreto sulle trivellazioni', 'lo scontro sulle nomine universitarie', "il piano per l'edilizia popolare", 'la riforma del sistema carcerario', 'la riforma dei centri per l’impiego', 'il piano per i medici di famiglia', 'la revisione del calendario scolastico', 'il riordino delle partecipazioni statali', 'le misure contro l’inflazione alimentare', 'il decreto sui contributi universitari', 'la trattativa sugli stipendi pubblici', 'la riorganizzazione delle cure domiciliari', 'la stretta sulla sicurezza ferroviaria', 'il piano contro la dispersione scolastica', 'la revisione delle ZTL cittadine', 'il dibattito sull’ora di educazione civica', 'le risorse per l’edilizia scolastica', 'il piano di manutenzione delle reti idriche', 'la discussione sulle concessioni autostradali', 'il bonus trasporti in rinnovo', 'le norme sulla tutela del paesaggio', 'la riforma dei tribunali minori', 'la strategia per il turismo culturale', 'le misure per i pendolari', 'la riforma delle politiche giovanili', 'il confronto sulle case popolari', 'il piano contro gli infortuni sul lavoro', 'la razionalizzazione delle aziende sanitarie locali', 'il fondo per la natalità', 'il dibattito sull’uso dei contanti', 'la revisione delle aliquote IRPEF', 'il piano di transizione digitale della PA', 'la regolazione dei monopattini elettrici', 'la trattativa con i sindacati della scuola', 'la riforma dei musei statali', 'le misure per le aree montane', 'il rifinanziamento dei trasporti locali', 'il piano per la rigenerazione urbana', 'il dibattito sulla durata dei mandati pubblici', 'l’aggiornamento dei LEA sanitari', 'la questione del trasporto merci su rotaia', 'il piano nazionale per gli asili nido', 'la regolazione degli affitti brevi', 'il contrasto ai furti di rame', 'la ristrutturazione del catasto energetico', 'la riforma del terzo settore culturale', 'le norme sul lavoro da remoto nella PA', 'la revisione della tassa di soggiorno', 'il potenziamento dei consultori familiari', 'la pianificazione delle opere idrauliche', 'la riforma delle politiche abitative studentesche', 'il piano per la manutenzione delle linee ferroviarie', 'la stretta sulle frodi digitali', 'il piano per la sicurezza delle scuole'],
+      "societa_pop": ['i fuorisede celiaci', 'la moda delle borracce termiche XXL', 'il ritorno dei corsi di ballo liscio', 'la fila per le sneaker in edizione limitata', 'i gruppi di lettura nei bar', 'la riscoperta del vinile tra i ventenni', 'le lezioni di pasta fresca online', 'il boom delle maratone notturne', 'i club del libro su podcast', 'la mania per le piante da appartamento rare', 'i mercatini vintage del weekend', 'le palestre di arrampicata urbana', 'i festival di fermentazione casalinga', 'la tendenza dei soprannomi ai gatti', 'le collette per i regali di gruppo', 'le challenge di decluttering su TikTok', 'i brunch senza prenotazione', 'le newsletter sul minimalismo', 'la collezione di tazze motivazionali', 'i gruppi Telegram per scambi casa-hotel', 'le file ai bagni pubblici “instagrammabili”', 'la moda delle bici cargo elettriche', 'i tornei amatoriali di scacchi nei bar', 'le playlist “rainy study vibes”', 'la caccia alle gift-card scontate', 'i corsi per fare il pane con lievito madre 2.0', 'le gare di torte tra coinquilini', 'le chat condominiali su WhatsApp', 'le tessere punti dei negozi bio', 'i weekend nelle terme “nascolte”', 'le borse in rete per la spesa chic', 'i mega-proiettori da salotto', 'le colazioni proteiche in polvere', 'le estetiste a domicilio tramite app', 'le code per il nuovo ramenbar', 'le capsule di vitamine personalizzate', 'i corsi di ceramica serali', 'le aste su Vinted alle due di notte', 'la mania dei planner da tavolo', 'i mercatini di vinili da cortile', 'le micro-vacanze di 48 ore', 'gli stand di kimchi artigianale', 'le squadre amatoriali di padel notturno', 'la fila per i cannoli “gourmet”', 'le tute coordinate da aeroporto', 'le app per fare stretching alla scrivania', 'i giri per vedere le case in vendita su Idealista', 'i bar che servono acqua aromatizzata', 'i gruppi di trekking improvvisati', 'le borse in neoprene oversize', 'i podcast di autodisciplina', 'le ricette “con quello che hai in frigo”', 'le foto ai bagni di locali', 'la disciplina delle “tappe aperitivo”', 'i cappotti lunghissimi nelle mezze stagioni', 'le sedute di ghiaccio in vasca da bagno', 'le librerie di quartiere che fanno karaoke', 'la cultura delle sneaker da running in ufficio', 'le riviste indie vendute nei caffè', 'i corsi per fare il proprio profumo', 'le lampade a luce calda “terapeutica”', 'le colazioni a base di pancake proteici', 'gli sticker per coprire lo speaker del telefono', 'le tazze per bibite da passeggio giganti', 'le playlist di white noise per animali', 'le riunioni di lavoro nei parchi', 'le librerie itineranti su cargo-bike', 'le code al mercato dei fumetti rari', 'i brunch “anti-hangover”', 'le coperte pesanti per dormire meglio', 'le tazzine da caffè in edizione limitata', 'le serate per imparare i tarocchi', 'i quaderni bullet journal puntinati', 'le cene tematiche regionali in casa', 'i gruppi Facebook dei genitori della classe', 'gli ombrelli trasparenti da città', 'le file ai bagni della stazione centrale', 'i cappellini da baseball vintage', 'le autocertificazioni per non uscire dal divano', 'le storie Instagram dei micro-viaggi', 'le cover del telefono con manico', 'le plant-swap sui marciapiedi', 'i kit per riparare le scarpe a casa', 'i palchi improvvisati nei cortili', 'le app per dividere le spese della spesa', 'le candele che odorano di biblioteca', 'le borracce glitterate da 2 litri', 'le felpe universitarie di città straniere', 'le stampanti termiche per journaling', 'i grembiuli da cucina “nordic chic”', 'i timer pomodoro da scrivania', 'le feste di compleanno per gatti', 'le bottiglie di acqua coreana', 'le degustazioni di olive', 'i workshop di rilegatura artigianale', 'i dibattiti sul prezzo dell’aperol spritz', 'i brunch gluten-friendly', 'i sughi pronti artigianali', 'le file per la spuma di pistacchio', 'le playlist lo-fi per cuccioli', 'le colazioni lente del sabato mattina', 'i talk nei concept-store', 'i vassoi in bambù per letto', 'le maratone di serie “con pausa tisana”', 'le pizze “gourmet” con fiori commestibili', 'i test delle borracce termiche', 'le coperte da picnic da design store', 'le pentole in ghisa colorata', 'i kit per fare il tofu in casa', 'le gare di briscola nel bar del paese', 'le file al chiosco dei gelati artigianali', 'le bocce in spiaggia al tramonto', 'le gite “slow” in treno regionale', 'i gruppi WhatsApp per scambi di piante', 'le t-shirt con frasi ironiche minimal', 'i corsi di uncinetto pop', 'le mini-stampanti fotografiche per smartphone', 'le padelle antiaderenti “definitive”', 'le pizze al taglio con topping esotici', 'le colazioni con porridge istantaneo', 'i gruppi di corsa dell’alba', 'le file davanti alla bakery newyorkese', 'le cucine con isola nei monolocali', 'le playlist di suoni della metro per dormire', 'le tazze con coperchio in silicone', 'i mercatini delle piante grasse', 'le borse in tela con slogan ecologisti', 'i festival del peperoncino', 'le cene “spendi 10 cucina 30”', 'le lezioni di ballo caraibico in piazza', 'le serate karaoke con basi su YouTube', 'i workshop di calligrafia moderna', 'le colazioni col pane tostato e burro di arachidi', 'le torte salate portate dagli ospiti', 'i corsi di fotografia analogica', 'le serate Board Game al pub'],
+      "verbi_strutture": ['si complica', 'riparte', 'si allontana', 'in bilico', 'ancora in stallo', 'lo stop a', 'le immagini da', "l'appello di", "verso l'accordo su", 'il dietrofront su', 'si accelera su', 'la svolta per', 'il nodo di', 'in attesa di', 'il rinvio di', 'prende forma', 'al centro del dibattito', 'pone interrogativi su', 'torna sul tavolo', 'apre la strada a', 'fa i conti con', 'spinge verso', 'riaccende il confronto su', 'mette pressione a', 'porta con sé interrogativi su']
+    };
+
+    let lastTitles = [];
+    let currentTitle = '';
+    let lastPickIdx = { internazionale: -1, nazionale: -1, societa_pop: -1 };
+
+    function initTheme(){
+      const savedTheme = localStorage.getItem('theme');
+      const themeToggle = document.getElementById('themeToggle');
+      const isDark = savedTheme === 'dark';
+      document.documentElement.classList.toggle('theme-dark', isDark);
+      themeToggle.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+    }
+    function toggleTheme(){
+      const html = document.documentElement;
+      const themeToggle = document.getElementById('themeToggle');
+      const isDark = html.classList.toggle('theme-dark');
+      localStorage.setItem('theme', isDark ? 'dark' : 'light');
+      themeToggle.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+    }
+    document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+
+    function generateRandomDate(){
+  const year = new Date().getFullYear();
+  const month = Math.floor(Math.random() * 12) + 1;
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const day = Math.floor(Math.random() * daysInMonth) + 1;
+  return String(day).padStart(2,'0') + '/' + String(month).padStart(2,'0');
+}
+    function pickRandom(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+    function pickRandomNoImmediateRepeat(arr, key){
+      if(arr.length===1) return arr[0];
+      let idx = Math.floor(Math.random()*arr.length);
+      let attempts = 0;
+      while(idx === lastPickIdx[key] && attempts < 10){
+        idx = Math.floor(Math.random()*arr.length);
+        attempts++;
+      }
+      lastPickIdx[key] = idx;
+      return arr[idx];
+    }
+
+    function getLeadingArticle(fragment){
+      const m = fragment.match(/^(il|lo|la|le|i|gli|l')\s+/i);
+      return m ? m[1].toLowerCase() : null;
+    }
+    function isPluralArticle(article){
+      return article === 'le' || article === 'i' || article === 'gli';
+    }
+    function looksLikeBarePlural(word){
+      const w = word.toLowerCase().replace(/[^\p{L}']/gu,'');
+      if (w.length < 3) return false;
+      return w.endsWith('i') || w.endsWith('e');
+    }
+    function isCompositePlural(fragment){
+      return /\se\s/iu.test(fragment);
+    }
+    function detectPlural(fragment){
+      if (isCompositePlural(fragment)) return true;
+      const article = getLeadingArticle(fragment);
+      if (article){
+        if (isPluralArticle(article)) return true;
+        return false;
+      }
+      const first = fragment.trim().split(/\s+/)[0];
+      return looksLikeBarePlural(first);
+    }
+    function agreeSimpleVerb(verb, plural){
+      const map = {
+        'riparte': ['riparte','ripartono'],
+        'si allontana': ['si allontana','si allontanano'],
+        'si complica': ['si complica','si complicano']
+      };
+      const forms = map[verb];
+      if(!forms) return verb;
+      return plural ? forms[1] : forms[0];
+    }
+
+    function contractPrep(prep, article){
+      const c = {
+        'a': {'il':'al','lo':'allo','la':'alla','i':'ai','gli':'agli','le':'alle'},
+        'di': {'il':'del','lo':'dello','la':'della','i':'dei','gli':'degli','le':'delle'},
+        'da': {'il':'dal','lo':'dallo','la':'dalla','i':'dai','gli':'dagli','le':'dalle'},
+        'in': {'il':'nel','lo':'nello','la':'nella','i':'nei','gli':'negli','le':'nelle'},
+        'su': {'il':'sul','lo':'sullo','la':'sulla','i':'sui','gli':'sugli','le':'sulle'}
+      };
+      return c[prep] && c[prep][article] ? c[prep][article] : prep+' '+article;
+    }
+
+    function attachPrefix(prefix, fragment){
+      const match = fragment.match(/^(il|lo|la|le|i|gli|l')\s+(.+)$/i);
+      const hasArticle = !!match;
+      const article = hasArticle ? match[1].toLowerCase() : null;
+      const rest = hasArticle ? match[2] : fragment;
+
+      if (prefix === 'lo stop a') return hasArticle ? ('lo stop '+contractPrep('a', article)+' '+rest) : ('lo stop a '+rest);
+      if (prefix === 'il rinvio di') return hasArticle ? ('il rinvio '+contractPrep('di', article)+' '+rest) : ('il rinvio di '+rest);
+      if (prefix === 'il nodo di') return hasArticle ? ('il nodo '+contractPrep('di', article)+' '+rest) : ('il nodo di '+rest);
+      if (prefix === 'la svolta per') return 'la svolta per '+(hasArticle ? (article+' '+rest) : rest);
+      if (prefix === 'le immagini da') return hasArticle ? ('le immagini '+contractPrep('da', article)+' '+rest) : ('le immagini da '+rest);
+      if (prefix === "l'appello di") return hasArticle ? ("l'appello "+contractPrep('di', article)+' '+rest) : ("l'appello di "+rest);
+      if (prefix === "verso l'accordo su") return hasArticle ? ("verso l'accordo "+contractPrep('su', article)+' '+rest) : ("verso l'accordo su "+rest);
+      if (prefix === 'il dietrofront su') return hasArticle ? ('il dietrofront '+contractPrep('su', article)+' '+rest) : ('il dietrofront su '+rest);
+      if (prefix === 'si accelera su') return hasArticle ? ('si accelera '+contractPrep('su', article)+' '+rest) : ('si accelera su '+rest);
+      if (prefix === 'in attesa di') return hasArticle ? ('in attesa '+contractPrep('di', article)+' '+rest) : ('in attesa di '+rest);
+
+      if (['si complica','riparte','si allontana'].includes(prefix)){
+        const plural = detectPlural(fragment);
+        const agreed = agreeSimpleVerb(prefix, plural);
+        return agreed + ' ' + fragment;
+      }
+
+      return fragment;
+    }
+
+    function applyOptionalPrefixToOne(fragments, prefixes){
+      if (Math.random() > 0.4 || !prefixes || prefixes.length === 0) return fragments;
+      const targetIdx = Math.floor(Math.random()*fragments.length);
+      const prefix = pickRandom(prefixes);
+      const modified = [...fragments];
+      modified[targetIdx] = attachPrefix(prefix, fragments[targetIdx]);
+      return modified;
+    }
+
+    function generateTitle(){
+      let attempts = 0;
+      let title = '';
+      while (attempts < 5){
+        const date = generateRandomDate();
+        const intl = pickRandomNoImmediateRepeat(dataset.internazionale, 'internazionale');
+        const naz  = pickRandomNoImmediateRepeat(dataset.nazionale, 'nazionale');
+        const pop  = pickRandomNoImmediateRepeat(dataset.societa_pop, 'societa_pop');
+
+        const parts = [intl, naz, pop];
+        if (new Set(parts).size !== 3){ attempts++; continue; }
+
+        const processed = applyOptionalPrefixToOne(parts, dataset.verbi_strutture);
+        title = `${date}: ${processed[0]}, ${processed[1]} e ${processed[2]}`;
+
+        if (lastTitles[0] !== title) break;
+        attempts++;
+      }
+      if (!title){
+        const date = generateRandomDate();
+        const intl = pickRandom(dataset.internazionale);
+        const naz  = pickRandom(dataset.nazionale);
+        const pop  = pickRandom(dataset.societa_pop);
+        title = `${date}: ${intl}, ${naz} e ${pop}`;
+      }
+      return title;
+    }
+
+    
+function renderTitle(title) {
+  currentTitle = title;
+  const resultDiv = document.getElementById('result');
+
+  // split "DD/MM: resto del titolo"
+  const parts = title.split(': ');
+  let datePart = title; let rest = '';
+  if (parts.length >= 2) {
+    datePart = parts.shift();
+    rest = parts.join(': ');
+  }
+
+  resultDiv.innerHTML =
+    `<span class="date">${datePart}</span>` +
+    `<span class="sep">: </span>` +
+    `<span class="text">${rest}</span>`;
+
+  if (lastTitles[0] !== title) lastTitles.unshift(title);
+  if (lastTitles.length > 5) lastTitles.pop();
+
+  const historyList = document.getElementById('historyList');
+  historyList.innerHTML = '';
+  lastTitles.forEach(t => {
+    const li = document.createElement('li');
+    li.textContent = t;
+    historyList.appendChild(li);
+  });
+}
+
+
+        document.getElementById('generateBtn').addEventListener('click', () => { renderTitle(generateTitle()); });
+    document.addEventListener('keydown', (e) => {
+  if ((e.key === 'Enter' || e.code === 'Space') && e.target.tagName !== 'BUTTON') {
+    e.preventDefault();
+    document.getElementById('generateBtn').click();
+  }
+});
+function testDateFormat(){
+      const rx = /^\d{2}\/\d{2}$/;
+      let passed = 0, failed = 0;
+      for (let i=0;i<100;i++){ rx.test(generateRandomDate()) ? passed++ : failed++; }
+      console.log(`testDateFormat: ${passed} passati, ${failed} falliti`);
+      return failed === 0;
+    }
+    function smokeTest(){
+      const checks = {
+        generateBtn: !!document.getElementById('generateBtn'),
+        result: !!document.getElementById('result'),
+        historyList: !!document.getElementById('historyList')
+      };
+      const title = generateTitle();
+      checks.titleGenerated = !!title && title.includes(':');
+      console.log('smokeTest', checks);
+      return Object.values(checks).every(Boolean);
+    }
+    window.testDateFormat = testDateFormat;
+    window.smokeTest = smokeTest;
+
+    initTheme();
+  </script>
+</body>
+</html>
